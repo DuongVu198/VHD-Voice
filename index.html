@@ -7,9 +7,9 @@
   <title>VHD Voice · Nhập liệu hiện trường</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/icon-180.png">
-  <link rel="stylesheet" href="./field.css?v=2.8">
+  <link rel="stylesheet" href="./field.css?v=2.9">
   <link rel="stylesheet" href="./report.css">
-  <script type="module" src="./unified.mjs?v=2.8.2"></script>
+  <script type="module" src="./unified.mjs?v=2.9"></script>
 </head>
 <body>
   <header class="topbar">
@@ -62,27 +62,26 @@
       </details>
     </section>
     <p id="status" class="status" role="status" hidden></p>
-    <div class="columns" id="workspace" data-view="entry" hidden>
-      <nav class="workspace-nav" aria-label="Sổ hiện trường">
-        <button type="button" data-workspace-view="entry" aria-controls="entry-panel" aria-pressed="true">Nhập tài sản</button>
-        <button type="button" data-workspace-view="saved" aria-controls="saved-panel" aria-pressed="false">
-          Đã lưu <span class="count" id="workspace-count">0</span>
-        </button>
-      </nav>
+    <div class="columns" id="workspace" hidden>
       <div class="choices" role="group" aria-label="Loại tài sản">
         <button type="button" data-mode="house" aria-pressed="true">Nhà/Công trình</button>
         <button type="button" data-mode="tree" aria-pressed="false">Cây</button>
       </div>
       <section class="panel" id="entry-panel" aria-label="Nhập tài sản">
-        <form id="asset-form" novalidate>
-          <div class="voice">
-            <div class="voice-actions">
-              <button type="button" class="secondary" id="stop" hidden>Dừng mic</button>
-              <button type="button" class="secondary" id="keyboard-dictation" aria-pressed="false">Bàn phím iPhone</button>
-            </div>
-            <p id="guide" class="guide"></p>
-
+        <section class="saved" id="saved-panel" aria-labelledby="saved-title">
+          <div class="saved-heading">
+            <h2 id="saved-title" tabindex="-1">Tài sản đã lưu</h2>
+            <span id="count" class="count" aria-label="Số tài sản đã lưu">0</span>
+            <span id="scroll-hint" class="scroll-hint" hidden>Cuộn để xem thêm</span>
           </div>
+          <p id="empty" class="empty">Chưa có tài sản nào.</p>
+          <ul id="assets" tabindex="0" aria-labelledby="saved-title"></ul>
+        </section>
+        <div class="entry-status">
+          <p id="entry-status" class="status" role="status" hidden></p>
+          <button type="button" class="secondary" id="stop" hidden>Dừng mic</button>
+        </div>
+        <form id="asset-form" novalidate>
           <div class="fields">
             <label>Tiêu đề <span class="unit">(nếu có)</span>
               <input id="title" autocomplete="off" placeholder="Ví dụ: Công trình chính">
@@ -121,18 +120,14 @@
               <button type="button" class="text-button" id="cancel" disabled>Xóa nhập</button>
               <button type="submit" class="primary" id="save">Lưu tài sản</button>
             </div>
+            <div class="voice">
+              <button type="button" class="voice-toggle" id="keyboard-dictation" aria-pressed="false">Bàn phím iPhone</button>
+              <p id="guide" class="guide"></p>
+            </div>
           </div>
         </form>
       </section>
-      <section class="panel saved" id="saved-panel" aria-labelledby="saved-title">
-        <div class="saved-heading">
-          <h2 id="saved-title" tabindex="-1">Tài sản đã lưu</h2>
-          <span id="count" class="count" aria-label="Số tài sản đã lưu">0</span>
-        </div>
-        <p id="empty" class="empty">Chưa có tài sản nào.</p>
-        <ul id="assets"></ul>
-        <p class="storage-note">Dữ liệu lưu trong trình duyệt này.</p>
-      </section>
+      <p class="storage-note">Dữ liệu lưu trong trình duyệt này.</p>
     </div>
   </main>
   <dialog id="household-confirm" aria-labelledby="confirm-message">

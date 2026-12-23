@@ -13,8 +13,8 @@ const cancel = find("cancel");
 const save = find("save");
 const list = find("assets");
 const workspace = find("workspace");
-const viewButtons = [...workspace.querySelectorAll("[data-workspace-view]")];
-const status = find("status");
+const scrollHint = find("scroll-hint");
+const statuses = [find("status"), find("entry-status")];
 const modeButtons = [...document.querySelectorAll("[data-mode]")];
 const inputs = Object.fromEntries(["title", "name", "spec", "diameter", "height", "quantity"]
   .map(key => [key, find(key)]));
@@ -58,12 +58,20 @@ let deviceField = null;
 let specTaps = 0;
 let lastSpecTap = -Infinity;
 let retainedProfiles = new Map();
+let status = statuses[0];
 
 function notify(message = "", tone = "") {
-  status.textContent = message;
-  status.dataset.tone = tone;
-  status.hidden = !message;
+  for (const line of statuses) {
+    line.textContent = line === status ? message : "";
+    line.dataset.tone = line === status ? tone : "";
+    line.hidden = !line.textContent;
+  }
 }
+
+// Show each message next to the part of the page the user last pressed.
+document.addEventListener("click", event => {
+  status = statuses[workspace.contains(event.target) ? 1 : 0];
+}, true);
 
 function currentFields() {
   return Object.fromEntries(Object.entries(inputs).map(([key, input]) => [key, input.value]));
@@ -81,7 +89,7 @@ function renderForm() {
   const tree = mode === "tree";
   find("name-label").textContent = tree ? "Tên cây" : "Tên tài sản";
   find("guide").textContent = useKeyboardDictation
-    ? "Chạm ô để nhập. Với ô số, chọn Bàn phím iPhone để gõ hoặc đọc."
+    ? "Với ô số, chọn Bàn phím iPhone để gõ hoặc đọc."
     : "Chạm ô cần nhập. Khi thấy Đang nghe, hãy đọc rồi chạm ô khác hoặc bấm Lưu.";
   find("spec-field").hidden = tree;
   find("tree-fields").hidden = !tree;
@@ -230,21 +238,6 @@ function persistHousehold() {
   }
 }
 
-function setWorkspaceView(view) {
-  workspace.dataset.view = view;
-  for (const button of viewButtons) {
-    button.setAttribute("aria-pressed", String(button.dataset.workspaceView === view));
-  }
-}
-
-for (const button of viewButtons) {
-  button.addEventListener("click", () => {
-    const view = button.dataset.workspaceView;
-    if (view === "saved" && recognition) releaseMic();
-    setWorkspaceView(view);
-  });
-}
-
 function renderHousehold() {
   workspace.hidden = !activeHousehold;
   find("session-controls").hidden = !activeHousehold;
@@ -254,6 +247,7 @@ function renderHousehold() {
   if (activeHousehold) find("active-household").textContent = "Hộ " + activeHousehold.name;
   renderForm();
   renderAssets();
+  list.scrollTop = 0;
   renderSavedHouseholds();
 }
 
@@ -281,30 +275,53 @@ function assetDescription(asset) {
   ].filter(Boolean).join(" · ");
 }
 
+function updateScrollHint() {
+  scrollHint.hidden = list.scrollHeight <= list.clientHeight + 1;
+}
+new ResizeObserver(updateScrollHint).observe(list);
+
+function scrollBehavior() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+}
+
+function markEditingRow() {
+  for (const row of list.children) row.classList.toggle("is-editing", row.dataset.id === editingId);
+}
+
+// Scroll the list itself, then the page only as far as needed to show the list.
+function revealAsset(id) {
+  const row = [...list.children].find(item => item.dataset.id === id);
+  if (!row) return;
+  const offset = row.getBoundingClientRect().top - list.getBoundingClientRect().top;
+  list.scrollTop += offset - (list.clientHeight - row.offsetHeight) / 2;
+  row.classList.add("is-recent");
+  find("saved-panel").scrollIntoView({ block: "nearest", behavior: scrollBehavior() });
+}
 
 function renderAssets() {
+  const scrollTop = list.scrollTop;
   const isTree = mode === "tree";
   find("saved-title").textContent = isTree ? "Cây đã lưu" : "Tài sản đã lưu";
   const count = find("count");
-  const workspaceCount = find("workspace-count");
   count.setAttribute("aria-label", isTree ? "Số dòng cây đã lưu" : "Số tài sản đã lưu");
   list.replaceChildren();
   let assets;
   try {
     assets = loadAssets();
   } catch {
-    count.textContent = workspaceCount.textContent = "—";
+    count.textContent = "—";
     find("empty").hidden = false;
     find("empty").textContent = "Không đọc được dữ liệu đã lưu trong trình duyệt.";
     return;
   }
-  count.textContent = workspaceCount.textContent = assets.filter(asset => asset.kind !== "title").length;
+  count.textContent = assets.filter(asset => asset.kind !== "title").length;
   find("empty").hidden = Boolean(assets.length);
   find("empty").textContent = isTree ? "Chưa có cây nào." : "Chưa có tài sản nào.";
   for (const asset of assets) {
     const isTitle = asset.kind === "title";
     const row = document.createElement("li");
     row.className = isTitle ? "asset asset-heading" : "asset";
+    row.dataset.id = asset.id;
     const text = document.createElement("div");
     text.className = "asset-content";
     const name = document.createElement(isTitle ? "h3" : "p");
@@ -317,6 +334,7 @@ function renderAssets() {
       text.append(label);
     }
     text.append(name);
+    text.addEventListener("click", () => row.classList.toggle("is-expanded"));
     if (!isTitle) {
       const detail = document.createElement("p");
       detail.className = "asset-detail";
@@ -350,13 +368,12 @@ function renderAssets() {
     row.append(text, actions);
     list.append(row);
   }
+  list.scrollTop = scrollTop;
+  markEditingRow();
+  updateScrollHint();
 }
 
 function deleteAsset(asset) {
-  if (editingId === asset.id) {
-    notify("Hãy lưu hoặc hủy sửa dòng này trước khi xóa.", "error");
-    return;
-  }
   if (!window.confirm('Xóa dòng “' + asset.name + '”?')) return;
   try {
     const remaining = loadAssets().filter(item => item.id !== asset.id);
@@ -368,6 +385,14 @@ function deleteAsset(asset) {
   } catch {
     notify("Không xóa được dòng này.", "error");
     return;
+  }
+  if (editingId === asset.id) {
+    if (recognition) releaseMic();
+    editingId = null;
+    hideKeypad();
+    form.reset();
+    persistHousehold();
+    renderForm();
   }
   renderAssets();
   notify("Đã xóa " + asset.name + ".");
@@ -433,6 +458,7 @@ function saveAsset(fields = currentFields(), titleOnly = !fields.name?.trim()) {
     return false;
   }
   const edited = Boolean(editingId);
+  const savedId = editingId ?? loadAssets().at(-1).id;
   editingId = null;
   hideKeypad();
   form.reset();
@@ -440,10 +466,8 @@ function saveAsset(fields = currentFields(), titleOnly = !fields.name?.trim()) {
   renderForm();
   renderAssets();
   notify((edited ? "Đã lưu chỉnh sửa cho " : "Đã lưu ") + asset.name + ".");
-  if (edited) {
-    setWorkspaceView("saved");
-    find("saved-title").focus();
-  }
+  if (edited) find("saved-title").focus({ preventScroll: true });
+  revealAsset(savedId);
   return true;
 }
 
@@ -455,26 +479,38 @@ function allowNewDraft() {
   return true;
 }
 
+function assetFields(asset) {
+  const empty = { title: "", name: "", spec: "", diameter: "", height: "", quantity: "" };
+  if (asset.kind === "title") return { ...empty, title: asset.name };
+  if (asset.mode === "house") return { ...empty, name: asset.name, spec: asset.spec };
+  return {
+    ...empty, name: asset.name, diameter: displayNumber(asset.diameterCm),
+    height: displayNumber(asset.heightM), quantity: displayNumber(asset.quantity),
+  };
+}
+
+// An opened row that has not been changed can be left without losing anything.
+function editIsUnchanged() {
+  const asset = editingId && loadAssets().find(item => item.id === editingId);
+  if (!asset) return false;
+  const saved = assetFields(asset);
+  return Object.entries(currentFields()).every(([key, value]) =>
+    value.trim() === String(saved[key] ?? "").replace(/\r\n?/gu, "\n").trim());
+}
+
 function editAsset(asset) {
-  if (!allowNewDraft()) return;
+  if (!editIsUnchanged() && !allowNewDraft()) return;
+  if (recognition) releaseMic();
   mode = asset.mode;
   editingId = asset.id;
   editingTitle = asset.kind === "title";
-  if (editingTitle) {
-    inputs.title.value = asset.name;
-  } else if (mode === "house") {
-    inputs.name.value = asset.name;
-    inputs.spec.value = asset.spec;
-  } else {
-    inputs.name.value = asset.name;
-    inputs.diameter.value = displayNumber(asset.diameterCm);
-    inputs.height.value = asset.heightM === null ? "" : displayNumber(asset.heightM);
-    inputs.quantity.value = displayNumber(asset.quantity);
-  }
+  for (const [key, value] of Object.entries(assetFields(asset))) inputs[key].value = value ?? "";
   renderForm();
   notify("Đang sửa " + asset.name + ".");
-  setWorkspaceView("entry");
-  inputs[editingTitle ? "title" : "name"].focus();
+  markEditingRow();
+  inputs[editingTitle ? "title" : "name"].focus({ preventScroll: true });
+  hideNameSuggestions(); // Keep the loaded values visible until the name is typed in.
+  form.scrollIntoView({ block: "nearest", behavior: scrollBehavior() });
   persistHousehold();
 }
 
@@ -709,6 +745,7 @@ for (const button of modeButtons) {
     renderForm();
     hideKeypad();
     renderAssets();
+    list.scrollTop = 0;
     persistHousehold();
     notify();
   });
@@ -815,10 +852,8 @@ cancel.addEventListener("click", () => {
   renderForm();
   persistHousehold();
   notify(edited ? "Đã hủy chỉnh sửa." : "Đã xóa nội dung đang nhập.");
-  if (edited) {
-    setWorkspaceView("saved");
-    find("saved-title").focus();
-  }
+  markEditingRow();
+  if (edited) find("saved-title").focus();
 });
 window.addEventListener("storage", event => {
   if (event.key === catalogPreferenceKey || event.key === null) {
@@ -863,7 +898,6 @@ function download(payload, filename) {
 function activateHousehold(record) {
   releaseMic();
   hideKeypad();
-  setWorkspaceView("entry");
   activeHousehold = record;
   mode = record.draft?.mode === "tree" ? "tree" : "house";
   editingId = record[mode].some(item => item.id === record.draft?.editingId) ? record.draft.editingId : null;
