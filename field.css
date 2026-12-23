@@ -85,11 +85,14 @@ textarea { resize: vertical; }
 #name-suggestions li {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: .65rem;
   min-height: 44px;
   padding: .5rem .65rem;
   overflow-wrap: anywhere;
   cursor: pointer;
 }
+#name-suggestions .unit { flex: none; font-size: .85rem; }
 #name-suggestions li + li { border-top: 1px solid var(--line); }
 #name-suggestions li:hover, #name-suggestions [aria-selected="true"] { background: #e7f2eb; }
 .form-actions, .saved-heading { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }

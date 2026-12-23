@@ -1,5 +1,6 @@
 import { formatHouseSpec, formatTitle, normalizeMathSymbols, readNumber, validateAsset } from "./commands.mjs?v=2.2";
-import { assetCatalog } from "./asset-catalog.mjs?v=2.7";
+import { assetCatalog } from "./asset-catalog.mjs?v=2.8";
+import { createCatalogSearch } from "./catalog-search.mjs?v=2.8";
 import { readBackup, readLegacyProfiles } from "./unified-data.mjs";
 import { openHouseholdReport } from "./report.mjs";
 
@@ -104,64 +105,16 @@ function loadAssets() {
   return current === null ? saved.filter(item => item.mode === mode) : saved;
 }
 
-const nameKey = value => value.trim().normalize("NFC").toLocaleLowerCase("vi").replace(/\s+/gu, " ");
-const searchableName = key => key.normalize("NFD").replace(/\p{M}/gu, "").replaceAll("đ", "d");
-const catalogWords = value => value.match(/[\p{L}\p{N}]+/gu) ?? [];
-function indexName(name, searchable = searchableName(nameKey(name))) {
-  const words = catalogWords(searchable);
-  return { name, words, key: words.join(" ") };
-}
+const searchCatalog = {
+  house: createCatalogSearch(assetCatalog.house, { structured: true }),
+  tree: createCatalogSearch(assetCatalog.tree),
+};
 
-const indexedCatalog = Object.fromEntries(Object.entries(assetCatalog).map(([group, names]) => [
-  group, names.map(name => indexName(name)),
-]));
-
-function nearCatalogWord(term, word) {
-  if (!/^[a-z]{4,}$/u.test(term) || !/^[a-z]+$/u.test(word) || Math.abs(term.length - word.length) > 1) return false;
-  let index = 0;
-  while (index < term.length && term[index] === word[index]) index++;
-  const typed = term.slice(index);
-  const candidate = word.slice(index);
-  if (term.length !== word.length) return typed.slice(1) === candidate || typed === candidate.slice(1);
-  return typed.slice(1) === candidate.slice(1)
-    || (typed[0] === candidate[1] && typed[1] === candidate[0] && typed.slice(2) === candidate.slice(2));
-}
-
-function matchesCatalogName(entry, phrase, terms, allowTypo) {
-  if (entry.key.includes(phrase)) return true;
-  let hasTypo = false;
-  for (const term of terms) {
-    if (entry.words.some(word => word.startsWith(term))) continue;
-    if (!allowTypo || hasTypo || !entry.words.some(word => nearCatalogWord(term, word))) return false;
-    hasTypo = true;
-  }
-  return true;
-}
-
-function nameMatches(query, allowTypo = false) {
-  const terms = catalogSuggestions.checked ? catalogWords(query) : [];
-  const phrase = terms.join(" ");
-  const matches = new Map();
-  for (const asset of activeHousehold[mode]) {
-    if (asset.kind === "title" || typeof asset.name !== "string") continue;
-    const key = nameKey(asset.name);
-    if (matches.has(key)) continue;
-    const searchable = searchableName(key);
-    if (searchable.includes(query) || (phrase && matchesCatalogName(indexName(asset.name, searchable), phrase, terms, allowTypo))) {
-      matches.set(key, asset.name.trim());
-    }
-  }
-
-  if (phrase) {
-    for (const entry of indexedCatalog[mode]) {
-      if (matches.size >= 30) break;
-      if (!matchesCatalogName(entry, phrase, terms, allowTypo)) continue;
-      const key = nameKey(entry.name);
-      if (!matches.has(key)) matches.set(key, entry.name);
-    }
-  }
-  if (!matches.size && phrase && !allowTypo) return nameMatches(query, true);
-  return [...matches.values()];
+function nameMatches(text) {
+  const saved = activeHousehold[mode]
+    .filter(asset => asset.kind !== "title" && typeof asset.name === "string")
+    .map(asset => asset.name);
+  return searchCatalog[mode](text, saved, catalogSuggestions.checked).slice(0, 100);
 }
 
 try {
@@ -187,17 +140,24 @@ function hideNameSuggestions() {
 
 function renderNameSuggestions() {
   hideNameSuggestions();
-  const query = searchableName(nameKey(inputs.name.value));
+  const query = inputs.name.value.trim();
   if (!query || !activeHousehold || document.activeElement !== inputs.name) return;
 
   const matches = nameMatches(query);
   if (!matches.length) return;
-  for (const [index, name] of matches.entries()) {
+  for (const [index, { name, unit }] of matches.entries()) {
     const option = document.createElement("li");
     option.id = "name-suggestion-" + (index + 1);
     option.setAttribute("role", "option");
     option.setAttribute("aria-selected", "false");
+    option.dataset.name = name;
     option.textContent = name;
+    if (unit) {
+      const label = document.createElement("span");
+      label.className = "unit";
+      label.textContent = unit;
+      option.append(" ", label);
+    }
     nameSuggestions.append(option);
   }
   nameSuggestions.hidden = false;
@@ -205,7 +165,7 @@ function renderNameSuggestions() {
 }
 
 function chooseNameSuggestion(option) {
-  inputs.name.value = option.textContent;
+  inputs.name.value = option.dataset.name;
   hideNameSuggestions();
   const nextField = mode === "house" ? "spec" : "diameter";
   inputs[nextField].focus();
