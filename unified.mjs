@@ -50,6 +50,7 @@ const microphoneErrors = {
 let mode = "house";
 let editingId = null;
 let editingTitle = false;
+let insertBeforeId = null; // The new row goes above this one instead of at the end.
 let capture = null;
 let recognition = null;
 let activeHousehold = null;
@@ -86,7 +87,7 @@ function hasDraft() {
 }
 
 function householdDraft() {
-  return { mode, editingId, fields: currentFields() };
+  return { mode, editingId, insertBeforeId, fields: currentFields() };
 }
 
 function renderForm() {
@@ -103,9 +104,9 @@ function renderForm() {
   stop.hidden = !recognition;
   stop.textContent = "Dừng mic";
   save.disabled = false;
-  save.textContent = editingId ? "Lưu thay đổi" : "Lưu tài sản";
-  cancel.textContent = editingId ? "Hủy sửa" : "Xóa nhập";
-  cancel.disabled = !editingId && !hasDraft();
+  save.textContent = editingId ? "Lưu thay đổi" : insertBeforeId ? "Thêm phía trên" : "Lưu tài sản";
+  cancel.textContent = editingId ? "Hủy sửa" : insertBeforeId ? "Hủy thêm" : "Xóa nhập";
+  cancel.disabled = !editingId && !insertBeforeId && !hasDraft();
   renderSpecPreview();
 }
 
@@ -288,8 +289,11 @@ function scrollBehavior() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
 }
 
-function markEditingRow() {
-  for (const row of list.children) row.classList.toggle("is-editing", row.dataset.id === editingId);
+function markActiveRow() {
+  for (const row of list.children) {
+    row.classList.toggle("is-editing", row.dataset.id === editingId);
+    row.classList.toggle("is-insert-before", row.dataset.id === insertBeforeId);
+  }
 }
 
 // Scroll the list itself, then the page only as far as needed to show the list.
@@ -387,6 +391,10 @@ function renderAssets() {
       const copy = assetButton("copy", "Sao chép thông số " + asset.name, () => copySpec(asset, copy));
       front.append(copy);
     }
+    const insert = assetButton("insert", "Thêm dòng phía trên " + asset.name, () => {
+      swipeList.close();
+      insertAbove(asset);
+    });
     const edit = assetButton("edit", "Sửa " + asset.name, () => {
       swipeList.close();
       editAsset(asset);
@@ -406,12 +414,12 @@ function renderAssets() {
         text.append(review);
       }
     }
-    actions.append(edit, remove);
+    actions.append(insert, edit, remove);
     row.append(front, actions);
     list.append(row);
   }
   list.scrollTop = scrollTop;
-  markEditingRow();
+  markActiveRow();
   updateScrollHint();
 }
 
@@ -436,8 +444,14 @@ function deleteAsset(asset) {
     persistHousehold();
     renderForm();
   }
+  const lostPlace = insertBeforeId === asset.id;
+  if (lostPlace) {
+    insertBeforeId = null;
+    persistHousehold();
+    renderForm();
+  }
   renderAssets();
-  notify("Đã xóa " + asset.name + ".");
+  notify("Đã xóa " + asset.name + "." + (lostPlace ? " Dòng đang nhập sẽ thêm vào cuối danh sách." : ""));
 }
 
 // Older records may hold a free-text specification, which stays valid until it is changed.
@@ -471,6 +485,7 @@ function saveAsset(fields = currentFields(), titleOnly = !fields.name?.trim()) {
     inputs[invalid]?.focus();
     return false;
   }
+  let savedId;
   try {
     const assets = [...loadAssets()];
     const index = assets.findIndex(item => item.id === editingId);
@@ -479,17 +494,20 @@ function saveAsset(fields = currentFields(), titleOnly = !fields.name?.trim()) {
       return false;
     }
     const record = { ...assets[index], ...asset, id: editingId ?? newId() };
+    savedId = record.id;
     if (record.kind !== "title") record.review_status = "confirmed";
     if (index < 0) {
-      if (title && asset.kind !== "title") assets.push({ mode, kind: "title", name: title, id: newId() });
-      assets.push(record);
+      const added = title && asset.kind !== "title"
+        ? [{ mode, kind: "title", name: title, id: newId() }, record] : [record];
+      const place = assets.findIndex(item => item.id === insertBeforeId);
+      assets.splice(place < 0 ? assets.length : place, 0, ...added);
     }
     else assets[index] = record;
     if (activeHousehold) {
       const next = {
         ...activeHousehold,
         [mode]: assets,
-        draft: { ...householdDraft(), editingId: null, fields: {} },
+        draft: { ...householdDraft(), editingId: null, insertBeforeId: null, fields: {} },
         updatedAt: new Date().toISOString(),
       };
       localStorage.setItem(householdPrefix + next.id, JSON.stringify(next));
@@ -500,8 +518,8 @@ function saveAsset(fields = currentFields(), titleOnly = !fields.name?.trim()) {
     return false;
   }
   const edited = Boolean(editingId);
-  const savedId = editingId ?? loadAssets().at(-1).id;
   editingId = null;
+  insertBeforeId = null;
   hideKeypad();
   form.reset();
   persistHousehold();
@@ -544,14 +562,34 @@ function editAsset(asset) {
   if (!editIsUnchanged() && !allowNewDraft()) return;
   if (recognition) releaseMic();
   mode = asset.mode;
+  insertBeforeId = null;
   editingId = asset.id;
   editingTitle = asset.kind === "title";
   for (const [key, value] of Object.entries(assetFields(asset))) inputs[key].value = value ?? "";
   renderForm();
   notify("Đang sửa " + asset.name + ".");
-  markEditingRow();
+  markActiveRow();
   inputs[editingTitle ? "title" : "name"].focus({ preventScroll: true });
   hideNameSuggestions(); // Keep the loaded values visible until the name is typed in.
+  form.scrollIntoView({ block: "nearest", behavior: scrollBehavior() });
+  persistHousehold();
+}
+
+// Text already typed for a new row is kept; it only moves to the chosen place.
+function insertAbove(asset) {
+  if (editingId) {
+    if (!editIsUnchanged() && !allowNewDraft()) return;
+    editingId = null;
+    form.reset();
+  }
+  if (recognition) releaseMic();
+  hideKeypad();
+  insertBeforeId = asset.id;
+  renderForm();
+  notify("Dòng mới sẽ thêm phía trên " + asset.name + ".");
+  markActiveRow();
+  inputs.name.focus({ preventScroll: true });
+  hideNameSuggestions();
   form.scrollIntoView({ block: "nearest", behavior: scrollBehavior() });
   persistHousehold();
 }
@@ -799,6 +837,7 @@ for (const button of modeButtons) {
     if (button.dataset.mode === mode || !allowNewDraft()) return;
     if (recognition) releaseMic();
     mode = button.dataset.mode;
+    insertBeforeId = null;
     hideNameSuggestions();
     renderForm();
     hideKeypad();
@@ -915,15 +954,17 @@ form.addEventListener("submit", event => {
 });
 cancel.addEventListener("click", () => {
   const edited = Boolean(editingId);
+  const inserting = Boolean(insertBeforeId);
   if (recognition) releaseMic();
   editingId = null;
+  insertBeforeId = null;
   hideKeypad();
   form.reset();
   renderForm();
   persistHousehold();
-  notify(edited ? "Đã hủy chỉnh sửa." : "Đã xóa nội dung đang nhập.");
-  markEditingRow();
-  if (edited) find("saved-title").focus();
+  notify(edited ? "Đã hủy chỉnh sửa." : inserting ? "Đã hủy thêm dòng." : "Đã xóa nội dung đang nhập.");
+  markActiveRow();
+  if (edited || inserting) find("saved-title").focus();
 });
 window.addEventListener("storage", event => {
   if (event.key === catalogPreferenceKey || event.key === null) {
@@ -971,6 +1012,8 @@ function activateHousehold(record) {
   activeHousehold = record;
   mode = record.draft?.mode === "tree" ? "tree" : "house";
   editingId = record[mode].some(item => item.id === record.draft?.editingId) ? record.draft.editingId : null;
+  insertBeforeId = !editingId && record[mode].some(item => item.id === record.draft?.insertBeforeId)
+    ? record.draft.insertBeforeId : null;
   editingTitle = Boolean(editingId && record[mode].find(item => item.id === editingId)?.kind === "title");
   form.reset();
   for (const [key, value] of Object.entries(record.draft?.fields ?? {})) {

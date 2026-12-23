@@ -117,8 +117,8 @@ textarea { resize: vertical; }
 }
 #assets:focus-visible { outline: 3px solid #218669; outline-offset: -3px; }
 /* The front slides left over the actions; swipe-actions.mjs sets --offset while dragging. */
-.asset { --offset: 0px; --shown: 0; position: relative; overflow: hidden; scroll-snap-align: start; -webkit-user-select: none; user-select: none; }
-.asset.is-open { --offset: -7.5rem; --shown: 1; }
+.asset { --offset: 0px; --shown: 0; --marker: 0rem; position: relative; overflow: hidden; scroll-snap-align: start; -webkit-user-select: none; user-select: none; }
+.asset.is-open { --offset: -11rem; --shown: 1; }
 .asset-front {
   position: relative;
   z-index: 1;
@@ -135,6 +135,18 @@ textarea { resize: vertical; }
 .asset.is-dragging :is(.asset-front, .asset-actions button) { transition: none; }
 .asset + .asset { border-top: 1px solid var(--line); }
 .asset.is-editing .asset-front { background: #d9ebdf; box-shadow: inset 3px 0 var(--brand); }
+.asset.is-insert-before { --marker: 1.75rem; }
+.asset.is-insert-before::before {
+  content: "+ Dòng mới sẽ thêm vào đây";
+  display: block;
+  height: var(--marker);
+  padding-inline: .75rem;
+  background: #1f6c98;
+  color: #fff;
+  font-size: .8rem;
+  font-weight: 700;
+  line-height: var(--marker);
+}
 .asset.is-recent .asset-front { animation: recent-asset 2.5s ease-out; }
 @keyframes recent-asset { from, 40% { background: #cfe8d7; } }
 .asset-content { flex: 1; min-width: 0; cursor: pointer; }
@@ -172,11 +184,11 @@ textarea { resize: vertical; }
 .asset-title-label { display: block; color: var(--brand); font-size: .75rem; font-weight: 700; }
 .asset-actions {
   position: absolute;
-  inset: 0 0 0 auto;
+  inset: var(--marker) 0 0 auto;
   display: flex;
   align-items: center;
   gap: .5rem;
-  width: max(7.5rem, calc(-1 * var(--offset)));
+  width: max(11rem, calc(-1 * var(--offset)));
   padding-inline: .5rem .75rem;
   touch-action: pan-y pinch-zoom;
 }
@@ -189,6 +201,7 @@ textarea { resize: vertical; }
   color: #fff;
   transform: scale(var(--shown));
 }
+.asset-insert { background: #1f6c98; }
 .asset-edit { background: var(--brand); }
 .asset-delete { background: #c93a2e; }
 .asset-copy { flex: none; width: 44px; margin-inline-end: -.4rem; padding: 0; border: 0; border-radius: .6rem; background: none; color: var(--brand); }

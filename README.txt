@@ -7,7 +7,7 @@ TÍNH NĂNG
 - Chọn/tạo hồ sơ, sửa tài sản, chuyển hồ sơ vào thùng rác và khôi phục.
 - Tự lưu hồ sơ tại máy bằng localStorage, sử dụng giao diện offline sau lần tải đầu tiên.
 - Lưu JSON cho từng hộ hoặc sao lưu toàn bộ hồ sơ; nhập JSON để khôi phục.
-- Trong ô Tài sản đã lưu: bấm biểu tượng sao chép để chép thông số; vuốt dòng sang trái để Sửa hoặc Xóa.
+- Trong ô Tài sản đã lưu: bấm biểu tượng sao chép để chép thông số; vuốt dòng sang trái để thêm dòng phía trên (+), Sửa hoặc Xóa.
 - Nhập tài sản rồi bấm Lưu; không cần xác nhận từng dòng.
 - Xuất PDF: mở hồ sơ, chọn Xuất PDF -> Lưu PDF. Trên iPhone chọn Lưu vào Tệp hoặc ứng dụng muốn gửi; trên máy tính file nằm trong thư mục Tải xuống. Dùng được cả khi mở app từ Màn hình chính.
 - Bản PDF gồm tên hộ, bảng Nhà/Công trình (tên tài sản, thông số kỹ thuật) và bảng Cây (tên cây, đường kính cm, chiều cao m, số lượng cây). Chỉ các dòng đã Lưu được đưa vào bảng.
@@ -17,7 +17,7 @@ TÍNH NĂNG
 CẤU TRÚC HIỆN TẠI
 - index.html: trang ứng dụng chính.
 - unified.mjs, field.css: logic và giao diện hiện tại.
-- swipe-actions.mjs: vuốt dòng tài sản sang trái để hiện nút Sửa, Xóa.
+- swipe-actions.mjs: vuốt dòng tài sản sang trái để hiện nút +, Sửa, Xóa.
 - commands.mjs: xử lý số, phép tính và kiểm tra tài sản.
 - unified-data.mjs, field-import.mjs: đọc bản sao lưu và chuyển đổi dữ liệu cũ.
 - sw.js, manifest.webmanifest: bộ nhớ đệm offline và cấu hình PWA.
