@@ -182,7 +182,7 @@ function relevance(entry, query) {
 }
 
 export function createCatalogSearch(rows, { structured = false } = {}) {
-  const catalog = rows.map(([name, unit]) => indexEntry(name, unit));
+  const catalog = rows.map(row => Array.isArray(row) ? indexEntry(...row) : indexEntry(row));
   const byName = new Map(catalog.map(entry => [nameKey(entry.name), entry]));
   const custom = new Map();
   const catalogVocabulary = catalog.flatMap(entry => [...entry.tokens]);

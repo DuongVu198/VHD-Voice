@@ -1,6 +1,6 @@
 import { formatHouseSpec, formatTitle, normalizeMathSymbols, readNumber, validateAsset } from "./commands.mjs?v=2.2";
 import { assetCatalog } from "./asset-catalog.mjs?v=2.8";
-import { createCatalogSearch } from "./catalog-search.mjs?v=2.8";
+import { createCatalogSearch } from "./catalog-search.mjs?v=2.8.1";
 import { readBackup, readLegacyProfiles } from "./unified-data.mjs";
 import { openHouseholdReport } from "./report.mjs";
 
