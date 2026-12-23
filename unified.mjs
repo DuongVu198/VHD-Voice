@@ -17,6 +17,8 @@ const swipeList = createSwipeList(list, { row: ".asset", front: ".asset-front", 
 const workspace = find("workspace");
 const scrollHint = find("scroll-hint");
 const statuses = [find("status"), find("entry-status")];
+// These function keys act on the open household; Mở file đã lưu is always available.
+const householdKeys = ["update-file", "export-pdf", "close-household", "trash-household"].map(find);
 const modeButtons = [...document.querySelectorAll("[data-mode]")];
 const inputs = Object.fromEntries(["title", "name", "spec", "diameter", "height", "quantity"]
   .map(key => [key, find(key)]));
@@ -235,10 +237,10 @@ function persistHousehold() {
     localStorage.setItem(activeKey, activeHousehold.id);
     find("backup-status").textContent = "Đã tự lưu trên thiết bị lúc "
       + new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })
-      + ". Bấm Cập nhật file để giữ thêm một bản sao.";
+      + ". Bấm Lưu File để giữ thêm một bản sao.";
     return true;
   } catch {
-    find("backup-status").textContent = "Không tự lưu được trên thiết bị. Hãy bấm Cập nhật file.";
+    find("backup-status").textContent = "Không tự lưu được trên thiết bị. Hãy bấm Lưu File.";
     return false;
   }
 }
@@ -248,7 +250,7 @@ function renderHousehold() {
   find("session-controls").hidden = !activeHousehold;
   find("new-household-fields").hidden = Boolean(activeHousehold);
   find("household-picker").hidden = Boolean(activeHousehold);
-  find("new-household").hidden = Boolean(activeHousehold);
+  for (const key of householdKeys) key.hidden = !activeHousehold;
   if (activeHousehold) find("active-household").textContent = "Hộ " + activeHousehold.name;
   renderForm();
   renderAssets();
@@ -1067,18 +1069,6 @@ find("export-pdf").addEventListener("click", () => {
   persistHousehold();
   openHouseholdReport(activeHousehold);
 });
-find("backup-all").addEventListener("click", () => {
-  try {
-    const { records: households, unreadable } = savedProfiles();
-    const draft = households.findIndex(record => record.id === activeHousehold?.id);
-    if (draft >= 0) households[draft] = JSON.parse(filePayload());
-    if (!households.length) return;
-    download(JSON.stringify({ format: "gpmb-field-backup-v1", households }, null, 2), "GPMB-toan-bo.json");
-    if (unreadable) notify("Đã tạo file sao lưu, nhưng thiếu " + unreadable + " hồ sơ không đọc được.", "error");
-  } catch {
-    notify("Không đọc được hồ sơ để sao lưu toàn bộ. Hãy thử cập nhật file từng hộ.", "error");
-  }
-});
 find("open-file").addEventListener("click", () => find("file-input").click());
 find("file-input").addEventListener("change", async event => {
   const file = event.target.files?.[0];
@@ -1086,7 +1076,7 @@ find("file-input").addEventListener("change", async event => {
   try {
     const records = readBackup(JSON.parse(await file.text()));
     if (activeHousehold && !persistHousehold()) {
-      notify("Hãy cập nhật file của hộ hiện tại trước khi mở hồ sơ khác.", "error");
+      notify("Hãy bấm Lưu File cho hộ hiện tại trước khi mở hồ sơ khác.", "error");
       return;
     }
     const existing = records.filter(record => localStorage.getItem(householdPrefix + record.id)
@@ -1131,7 +1121,7 @@ find("close-household").addEventListener("click", async () => {
   if (!activeHousehold || !await confirmHousehold("Bạn có muốn đóng hồ sơ “" + activeHousehold.name + "”?")) return;
   releaseMic();
   if (!persistHousehold()) {
-    notify("Chưa tự lưu được. Hãy bấm Cập nhật file để sao lưu hồ sơ.", "error");
+    notify("Chưa tự lưu được. Hãy bấm Lưu File để giữ một bản sao.", "error");
     return;
   }
   finishHousehold();
@@ -1228,7 +1218,6 @@ function renderSavedHouseholds() {
   const empty = savedHouseholds.options.length < 2;
   find("saved-households-label").hidden = empty;
   find("no-households").hidden = !empty;
-  find("backup-all").hidden = empty;
 }
 savedHouseholds.addEventListener("change", () => {
   if (!savedHouseholds.value) return;

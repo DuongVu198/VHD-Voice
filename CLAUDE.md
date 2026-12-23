@@ -1,6 +1,6 @@
 # VHD Voice: bản đồ dự án
 
-Ghi lại ngày 23/12/2026, theo mã nguồn v2.7.2; phần giao diện nhập cập nhật theo v2.14. Khi sửa app làm thay đổi điều gì dưới đây, hãy cập nhật file này.
+Ghi lại ngày 23/12/2026, theo mã nguồn v2.7.2; phần giao diện cập nhật theo v2.15. Khi sửa app làm thay đổi điều gì dưới đây, hãy cập nhật file này.
 
 ## App làm gì
 
@@ -54,7 +54,7 @@ Một hồ sơ hộ (`format: "gpmb-field-v1"`):
 - Dòng tiêu đề nằm chung mảng: `{ id, mode, kind: "title", name }`. Quan hệ nhóm chỉ thể hiện qua thứ tự dòng.
 - `spec` là chuỗi phép tính, không phải kết quả. `diameterCm` và `heightM` có thể là `null`.
 - Hồ sơ chuyển từ bản cũ giữ thêm `legacyProject`, `legacyHouseholdCode`, `legacyAsset`. Đừng làm rơi các trường này.
-- Sao lưu toàn bộ: `{ format: "gpmb-field-backup-v1", households: [...] }`.
+- Sao lưu toàn bộ: `{ format: "gpmb-field-backup-v1", households: [...] }`. Nút tạo file này đã bỏ ở v2.15; Mở file đã lưu vẫn phải đọc được.
 
 Khóa localStorage:
 
@@ -68,6 +68,7 @@ Khóa localStorage:
 
 ## Luồng chính
 
+0. **Phím chức năng** (`.function-keys` trong `index.html`): theo yêu cầu người dùng chỉ có đúng 5 phím, mỗi phím có icon và tên: Mở file đã lưu, Lưu File, Xuất PDF, Đóng hồ sơ, Xóa hồ sơ. Khi chưa mở hồ sơ chỉ hiện Mở file đã lưu. Tiêu đề trên trang là "Tài Sản", tên trong `manifest.webmanifest` vẫn là VHD Voice.
 1. **Tạo hồ sơ**: sinh id, tự lưu và tải ngay một file JSON.
 2. **Nhập**: mỗi lần gõ, `persistHousehold()` ghi lại cả hồ sơ kèm bản nháp.
 3. **Lưu dòng**: `saveAsset()` → `validateAsset()` → thêm vào mảng → ghi localStorage. Nếu có tiêu đề, dòng tiêu đề được thêm ngay trước tài sản. Nút + đặt `insertBeforeId`: dòng mới (và tiêu đề) chèn ngay trên dòng đó, lưu xong thì trở lại thêm vào cuối.

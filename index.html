@@ -4,18 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fffefa">
-  <title>VHD Voice · Nhập liệu hiện trường</title>
+  <title>Tài Sản · Nhập liệu hiện trường</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/icon-180.png">
-  <link rel="stylesheet" href="./field.css?v=2.14">
+  <link rel="stylesheet" href="./field.css?v=2.15">
   <link rel="stylesheet" href="./report.css?v=2.13">
-  <script type="module" src="./unified.mjs?v=2.14"></script>
+  <script type="module" src="./unified.mjs?v=2.15"></script>
 </head>
 <body>
   <header class="topbar">
     <div class="shell brand-bar">
-      <div class="brand-mark"><img src="./assets/icon-192.png" width="36" height="36" alt=""> VHD Voice</div>
-      <span class="brand-context">Kiểm kê GPMB</span>
+      <div class="brand-mark"><img src="./assets/icon-192.png" width="36" height="36" alt=""> Tài Sản</div>
+      <span class="brand-context">VuHuuDuong</span>
     </div>
   </header>
   <main class="shell">
@@ -25,12 +25,6 @@
         <p class="household-label">Hồ sơ đang mở</p>
         <h2 id="active-household"></h2>
         <p id="backup-status" role="status"></p>
-        <div class="form-actions">
-          <button type="button" class="secondary" id="update-file">Cập nhật file</button>
-          <button type="button" class="secondary" id="export-pdf">Xuất PDF</button>
-          <button type="button" class="text-button" id="close-household">Đóng hồ sơ</button>
-          <button type="button" class="text-button danger-text" id="trash-household">Xóa hồ sơ</button>
-        </div>
       </div>
       <div id="household-picker">
         <label id="saved-households-label">Chọn hồ sơ hộ<select id="saved-households"></select></label>
@@ -41,13 +35,18 @@
         <label>Tên hộ
           <input id="household-name" autocomplete="name" placeholder="Nhập tên hộ để bắt đầu">
         </label>
+        <div class="form-actions">
+          <button type="button" class="primary" id="new-household">Bắt đầu hồ sơ</button>
+        </div>
       </div>
-      <div class="form-actions">
-        <button type="button" class="primary" id="new-household">Bắt đầu hồ sơ</button>
-        <button type="button" class="secondary" id="open-file">Mở file đã lưu</button>
-        <button type="button" class="secondary" id="backup-all" hidden>Sao lưu toàn bộ</button>
-        <input id="file-input" type="file" accept=".json,application/json" hidden>
+      <div class="function-keys" role="group" aria-label="Phím chức năng">
+        <button type="button" id="open-file"><svg class="icon" aria-hidden="true"><use href="#icon-open"/></svg>Mở file đã lưu</button>
+        <button type="button" id="update-file"><svg class="icon" aria-hidden="true"><use href="#icon-save"/></svg>Lưu File</button>
+        <button type="button" id="export-pdf"><svg class="icon" aria-hidden="true"><use href="#icon-pdf"/></svg>Xuất PDF</button>
+        <button type="button" id="close-household"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg>Đóng hồ&nbsp;sơ</button>
+        <button type="button" id="trash-household"><svg class="icon" aria-hidden="true"><use href="#icon-delete"/></svg>Xóa hồ&nbsp;sơ</button>
       </div>
+      <input id="file-input" type="file" accept=".json,application/json" hidden>
       <details class="input-settings">
         <summary>Cài đặt nhập liệu</summary>
         <label class="setting-option">
@@ -136,6 +135,10 @@
       <rect class="icon-copy-front" x="11" y="1" width="16" height="20" rx="4"/>
     </symbol>
     <symbol id="icon-check" viewBox="0 0 28 28"><path d="m5 15 6 6L23 8"/></symbol>
+    <symbol id="icon-open" viewBox="0 0 28 28"><path d="M3.5 22V7A2.5 2.5 0 0 1 6 4.5h4.5l3 3.5H20a2.5 2.5 0 0 1 2.5 2.5V12M3.5 22l3.7-8.4A2.6 2.6 0 0 1 9.6 12H25l-3.7 9.4a2.6 2.6 0 0 1-2.4 1.6H4.5a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="icon-save" viewBox="0 0 28 28"><path d="M6.5 4H19l5 5v12.5a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 4 21.5v-15A2.5 2.5 0 0 1 6.5 4zM9 4v6h8.5V4M8.5 24v-8.5h11V24"/></symbol>
+    <symbol id="icon-pdf" viewBox="0 0 28 28"><path d="M12 25H7.5A2.5 2.5 0 0 1 5 22.5V5.5A2.5 2.5 0 0 1 7.5 3H16l6 6v5M16 3v6h6M10 14h5M10 18.5h3M20 16.5v8.5M16.5 21.5 20 25l3.5-3.5"/></symbol>
+    <symbol id="icon-close" viewBox="0 0 28 28"><path d="M16.5 8.5V6A2.5 2.5 0 0 0 14 3.5H7A2.5 2.5 0 0 0 4.5 6v16A2.5 2.5 0 0 0 7 24.5h7a2.5 2.5 0 0 0 2.5-2.5v-2.5M11 14h13.5M20 9.5l4.5 4.5-4.5 4.5"/></symbol>
     <symbol id="icon-insert" viewBox="0 0 28 28"><path d="M14 5v18M5 14h18"/></symbol>
     <symbol id="icon-edit" viewBox="0 0 28 28"><path d="M4 24l1.5-6L18 5.5a3 3 0 0 1 4.5 4.5L10 22.5zM15.5 8l4.5 4.5"/></symbol>
     <symbol id="icon-delete" viewBox="0 0 28 28"><path d="M4 7h20M10.5 7V4.5a1.5 1.5 0 0 1 1.5-1.5h4a1.5 1.5 0 0 1 1.5 1.5V7M6.5 7l1 15.5a2.5 2.5 0 0 0 2.5 2.5h8a2.5 2.5 0 0 0 2.5-2.5L21.5 7M11.5 12v8M16.5 12v8"/></symbol>

@@ -6,7 +6,7 @@ TÍNH NĂNG
 - Dùng bàn phím, đọc chính tả trên iPhone hoặc nhận giọng nói khi trình duyệt hỗ trợ.
 - Chọn/tạo hồ sơ, sửa tài sản, chuyển hồ sơ vào thùng rác và khôi phục.
 - Tự lưu hồ sơ tại máy bằng localStorage, sử dụng giao diện offline sau lần tải đầu tiên.
-- Lưu JSON cho từng hộ hoặc sao lưu toàn bộ hồ sơ; nhập JSON để khôi phục.
+- Lưu File: lưu hộ đang mở thành file JSON. Mở file đã lưu: nhập lại file JSON, kể cả file sao lưu toàn bộ tạo từ bản 2.14 trở về trước.
 - Trong ô Tài sản đã lưu: bấm biểu tượng sao chép để chép thông số; vuốt dòng sang trái để thêm dòng phía trên (+), Sửa hoặc Xóa.
 - Nhập tài sản rồi bấm Lưu; không cần xác nhận từng dòng.
 - Xuất PDF: mở hồ sơ, chọn Xuất PDF -> Lưu PDF. Trên iPhone chọn Lưu vào Tệp hoặc ứng dụng muốn gửi; trên máy tính file nằm trong thư mục Tải xuống. Dùng được cả khi mở app từ Màn hình chính.
