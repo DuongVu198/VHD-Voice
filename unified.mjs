@@ -251,8 +251,12 @@ form.addEventListener("reset", hideNameSuggestions);
 
 function persistHousehold() {
   if (!activeHousehold) return false;
-  activeHousehold.draft = householdDraft();
-  activeHousehold.updatedAt = new Date().toISOString();
+  const draft = householdDraft();
+  // Opening a household or switching views must not make it look newer than its backups.
+  const edited = Object.keys(inputs).some(key =>
+    draft.fields[key] !== (activeHousehold.draft?.fields?.[key] ?? ""));
+  activeHousehold.draft = draft;
+  if (edited || !activeHousehold.updatedAt) activeHousehold.updatedAt = new Date().toISOString();
   try {
     localStorage.setItem(householdPrefix + activeHousehold.id, JSON.stringify(activeHousehold));
     localStorage.setItem(activeKey, activeHousehold.id);
@@ -409,13 +413,20 @@ function deleteAsset(asset) {
   notify("Đã xóa " + asset.name + ".");
 }
 
+// Older records may hold a free-text specification, which stays valid until it is changed.
+function editedSpec() {
+  if (!editingId || mode !== "house" || !activeHousehold) return undefined;
+  return activeHousehold.house.find(item => item.id === editingId)?.spec
+    ?.replace(/\r\n?/gu, "\n").trim();
+}
+
 function saveAsset(fields = currentFields(), titleOnly = !fields.name?.trim()) {
   const title = formatTitle(fields.title ?? "");
   const measurements = [...numericFields];
   const hasMeasurements = measurements.some(key => fields[key]?.trim());
   const { asset, error } = title && titleOnly && !hasMeasurements
     ? { asset: { mode, kind: "title", name: title } }
-    : validateAsset(mode, fields);
+    : validateAsset(mode, fields, editedSpec());
   if (editingId && editingTitle !== (asset?.kind === "title") && asset) {
     notify(editingTitle ? "Hãy chỉ điền ô Tiêu đề." : "Hãy giữ tên của dòng đang sửa.", "error");
     return false;
@@ -721,6 +732,7 @@ function normalizeKeyboardValue(field) {
   const input = inputs[field];
   if (!useKeyboardDictation || !input.value.trim()) return;
   if (field === "spec") {
+    if (input.value.trim() === editedSpec()) return;
     input.value = keyboardExpression(input.value);
   } else if (numericFields.has(field)) {
     const number = readNumber(input.value, field);
@@ -923,7 +935,13 @@ find("new-household").addEventListener("click", () => {
         ?? localStorage.getItem(storageKey) ?? "[]");
       return Array.isArray(rows) ? rows.filter(item => item?.mode === kind) : [];
     });
-    if (legacy.some(rows => rows.length)
+    // Search the raw text so that an unreadable household still counts.
+    const stored = Object.keys(localStorage)
+      .filter(key => key.startsWith(householdPrefix) || key.startsWith(trashPrefix))
+      .map(key => localStorage.getItem(key));
+    const imported = legacy.flat().some(row =>
+      stored.some(text => text.includes('"id":' + JSON.stringify(row.id))));
+    if (!imported && legacy.some(rows => rows.length)
         && window.confirm("Đưa dữ liệu Nhà và Cây đã nhập trên thiết bị này vào hồ sơ hộ mới?")) {
       [record.house, record.tree] = legacy;
     }
@@ -944,11 +962,12 @@ find("export-pdf").addEventListener("click", () => {
 });
 find("backup-all").addEventListener("click", () => {
   try {
-    const households = savedProfiles();
+    const { records: households, unreadable } = savedProfiles();
     const draft = households.findIndex(record => record.id === activeHousehold?.id);
     if (draft >= 0) households[draft] = JSON.parse(filePayload());
     if (!households.length) return;
     download(JSON.stringify({ format: "gpmb-field-backup-v1", households }, null, 2), "GPMB-toan-bo.json");
+    if (unreadable) notify("Đã tạo file sao lưu, nhưng thiếu " + unreadable + " hồ sơ không đọc được.", "error");
   } catch {
     notify("Không đọc được hồ sơ để sao lưu toàn bộ. Hãy thử cập nhật file từng hộ.", "error");
   }
@@ -1027,20 +1046,38 @@ find("trash-household").addEventListener("click", async () => {
 });
 
 const savedHouseholds = find("saved-households");
-function savedProfiles() {
-  const profiles = new Map(retainedProfiles);
-  for (const key of Object.keys(localStorage).filter(key => key.startsWith(householdPrefix))) {
-    const record = JSON.parse(localStorage.getItem(key));
-    if (record?.id) profiles.set(record.id, record);
+function readProfile(key) {
+  try {
+    return readBackup({ ...JSON.parse(localStorage.getItem(key)), format: "gpmb-field-v1" })[0];
+  } catch {
+    return null;
   }
-  return [...profiles.values()].filter(record => localStorage.getItem(trashPrefix + record.id) === null);
+}
+
+// One damaged household must not hide the others, so it is counted instead of thrown.
+function savedProfiles() {
+  const inTrash = id => localStorage.getItem(trashPrefix + id) !== null;
+  const profiles = new Map(retainedProfiles);
+  let unreadable = 0;
+  for (const key of Object.keys(localStorage).filter(key => key.startsWith(householdPrefix))) {
+    if (inTrash(key.slice(householdPrefix.length))) continue;
+    const record = readProfile(key);
+    if (record) profiles.set(record.id, record);
+    else unreadable += 1;
+  }
+  return { records: [...profiles.values()].filter(record => !inTrash(record.id)), unreadable };
 }
 
 function renderTrash() {
   const list = find("trash-list");
   list.replaceChildren();
+  let unreadable = 0;
   for (const key of Object.keys(localStorage).filter(key => key.startsWith(trashPrefix))) {
-    const record = JSON.parse(localStorage.getItem(key));
+    const record = readProfile(key);
+    if (!record) {
+      unreadable += 1;
+      continue;
+    }
     const item = document.createElement("li");
     const name = document.createElement("span");
     name.textContent = record.name + " ";
@@ -1063,19 +1100,22 @@ function renderTrash() {
     list.append(item);
   }
   find("trash").hidden = !list.childElementCount || Boolean(activeHousehold);
+  return unreadable;
 }
 
 function renderSavedHouseholds() {
   savedHouseholds.replaceChildren(new Option("Chọn hồ sơ", ""));
+  const warning = find("unreadable-households");
+  warning.hidden = true;
   try {
-    for (const record of savedProfiles()) {
-      if (record && typeof record.name === "string" && typeof record.id === "string") {
-        savedHouseholds.add(new Option(record.name, record.id));
-      }
-    }
-    renderTrash();
+    const { records, unreadable } = savedProfiles();
+    for (const record of records) savedHouseholds.add(new Option(record.name, record.id));
+    const damaged = unreadable + renderTrash();
+    warning.hidden = !damaged;
+    warning.textContent = "Có " + damaged + " hồ sơ không đọc được. Dữ liệu gốc vẫn được giữ trên máy. "
+      + "Nếu có bản sao JSON, hãy chọn Mở file đã lưu để khôi phục.";
   } catch {
-    // An unreadable profile remains available to recover from JSON.
+    // Storage itself is unavailable; households can still be opened from JSON.
   }
   savedHouseholds.value = activeHousehold?.id ?? "";
   const empty = savedHouseholds.options.length < 2;

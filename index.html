@@ -9,7 +9,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/icon-180.png">
   <link rel="stylesheet" href="./field.css?v=2.7">
   <link rel="stylesheet" href="./report.css">
-  <script type="module" src="./unified.mjs?v=2.7.1"></script>
+  <script type="module" src="./unified.mjs?v=2.7.2"></script>
 </head>
 <body>
   <header class="topbar">
@@ -35,6 +35,7 @@
       <div id="household-picker">
         <label id="saved-households-label">Chọn hồ sơ hộ<select id="saved-households"></select></label>
         <p id="no-households" hidden>Chưa có hồ sơ trong danh sách.</p>
+        <p id="unreadable-households" class="status" data-tone="error" hidden></p>
       </div>
       <div id="new-household-fields">
         <label>Tên hộ
