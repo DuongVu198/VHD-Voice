@@ -2,7 +2,7 @@ import { formatHouseSpec, formatTitle, normalizeMathSymbols, readNumber, validat
 import { assetCatalog } from "./asset-catalog.mjs?v=2.8.2";
 import { createCatalogSearch } from "./catalog-search.mjs?v=2.8.1";
 import { readBackup, readLegacyProfiles } from "./unified-data.mjs";
-import { openHouseholdReport } from "./report.mjs";
+import { openHouseholdReport } from "./report.mjs?v=2.13";
 import { createSwipeList } from "./swipe-actions.mjs?v=2.10";
 
 const find = id => document.getElementById(id);

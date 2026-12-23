@@ -1,6 +1,6 @@
 # VHD Voice: bản đồ dự án
 
-Ghi lại ngày 23/12/2026, theo mã nguồn v2.7.2; phần giao diện nhập cập nhật theo v2.12. Khi sửa app làm thay đổi điều gì dưới đây, hãy cập nhật file này.
+Ghi lại ngày 23/12/2026, theo mã nguồn v2.7.2; phần giao diện nhập cập nhật theo v2.13. Khi sửa app làm thay đổi điều gì dưới đây, hãy cập nhật file này.
 
 ## App làm gì
 
@@ -10,7 +10,7 @@ App không có máy chủ, tài khoản hay đồng bộ. Dữ liệu chỉ nằ
 
 ## Kỹ thuật
 
-- HTML, CSS và JavaScript thuần (ES modules). Không framework, không npm, không bước build, không test tự động, thư mục chưa có git.
+- HTML, CSS và JavaScript thuần (ES modules). Không framework, không npm (thư viện PDF chép sẵn trong `lib/`), không bước build, không test tự động, thư mục chưa có git.
 - Triển khai: đưa nội dung thư mục `VHD-Voice-main/` lên gốc repository GitHub Pages.
 - Chạy thử trên máy: `python -m http.server 8000 --bind 127.0.0.1 --directory VHD-Voice-main`. Không mở thẳng `index.html` vì ES modules cần HTTP.
 
@@ -26,7 +26,9 @@ Trong `VHD-Voice-main/` (phần chạy thật):
 | `asset-catalog.mjs` | Các cặp `[tên, đơn vị tính]` lấy từ `Bang_gia.xlsx`: 790 mục nhà, 948 mục cây, đã gộp tên trùng. Không có mã, đơn giá |
 | `field-import.mjs` | Kiểm tra hồ sơ và chuyển định dạng cũ `vhd.voice.export` sang định dạng hiện tại |
 | `unified-data.mjs` | Đọc file sao lưu; đọc dữ liệu bản cũ từ IndexedDB/localStorage `vhd-voice-v1` |
-| `report.mjs`, `report.css` | Bản kiểm kê A4, in bằng `window.print()` |
+| `report.mjs`, `report.css` | Bản kiểm kê A4 trên màn hình; nút Lưu PDF (bảng chia sẻ trên điện thoại, tải xuống trên máy tính) và nút In |
+| `report-pdf.mjs` | Tạo file PDF từ cùng mô tả `describeReport()` với bản trên màn hình |
+| `lib/` | jsPDF, jsPDF-AutoTable và phông `vhd-report-sans` (rút gọn từ Liberation Sans) đặt sẵn để chạy offline; giấy phép ở `LICENSES.txt` |
 | `field.css` | Giao diện chính, một cột: ô "Tài sản đã lưu" (cao tối đa 18rem, tự cuộn) nằm ngay trên form nhập |
 | `swipe-actions.mjs` | Vuốt dòng trong "Tài sản đã lưu" sang trái để hiện nút Sửa, Xóa; dùng cho cả ngón tay và chuột. Vuốt hết cỡ không tự xóa |
 | `sw.js`, `manifest.webmanifest` | Cache offline và cài lên màn hình chính |
@@ -73,7 +75,7 @@ Khóa localStorage:
    Mỗi dòng có nút sao chép chuỗi `assetDescription()` vào clipboard; dòng tiêu đề không có nút này.
 4. **Gợi ý tên**: tên đã dùng trong hồ sơ trước, bảng giá sau, bỏ dấu khi so khớp; chỉ chấp nhận sai một chữ khi không có kết quả khớp.
 5. **Giọng nói**: mặc định dùng đọc chính tả của bàn phím iPhone. Mic web (`SpeechRecognition`, `vi-VN`) là tùy chọn, mỗi lần nghe gắn với một ô và tự dừng sau 9 giây không có kết quả mới.
-6. **PDF**: chỉ gồm dòng đã Lưu, không gồm bản nháp.
+6. **PDF**: chỉ gồm dòng đã Lưu, không gồm bản nháp. File được tạo sẵn khi mở bản kiểm kê, vì iPhone chỉ cho mở bảng chia sẻ ngay trong lần bấm. `window.print()` không chạy khi mở app từ Màn hình chính iPhone, nên nút In bị ẩn ở đó.
 
 ## Quy tắc khi sửa
 

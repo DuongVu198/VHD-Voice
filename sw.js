@@ -1,11 +1,13 @@
 const prefix = "vhd-voice-shell-";
-const cacheName = prefix + "v2.12";
+const cacheName = prefix + "v2.13";
 const scope = self.registration.scope;
 const files = [
-  "./", "./index.html", "./field.css?v=2.10", "./unified.mjs?v=2.12", "./asset-catalog.mjs?v=2.8.2",
+  "./", "./index.html", "./field.css?v=2.10", "./unified.mjs?v=2.13", "./asset-catalog.mjs?v=2.8.2",
   "./catalog-search.mjs?v=2.8.1",
   "./swipe-actions.mjs?v=2.10",
-  "./report.mjs", "./report.css",
+  "./report.mjs?v=2.13", "./report-pdf.mjs?v=2.13", "./report.css?v=2.13",
+  "./lib/jspdf.umd.min.js", "./lib/jspdf.plugin.autotable.min.js",
+  "./lib/vhd-report-sans-regular.ttf", "./lib/vhd-report-sans-bold.ttf",
   "./unified-data.mjs", "./field-import.mjs", "./commands.mjs?v=2.2", "./manifest.webmanifest",
   "./assets/icon-180.png", "./assets/icon-192.png", "./assets/icon-512.png",
 ];
