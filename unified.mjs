@@ -56,6 +56,7 @@ let activeHousehold = null;
 let micTimer = null;
 let useKeyboardDictation = true;
 let keypadField = null;
+let pressedKeypad = false;
 let deviceField = null;
 let specTaps = 0;
 let lastSpecTap = -Infinity;
@@ -814,15 +815,16 @@ for (const [key, input] of Object.entries(inputs)) {
     showKeypad(key);
     if (!useKeyboardDictation) listenToField(key);
   });
-  input.addEventListener("blur", () => {
+  input.addEventListener("blur", event => {
     if (key === "spec") specTaps = 0;
-    if (!useKeyboardDictation) return;
+    if (!useKeyboardDictation || (pressedKeypad && !event.relatedTarget)) return;
     normalizeKeyboardValue(key);
     if (key === "spec") renderSpecPreview();
     persistHousehold();
   });
 }
 form.addEventListener("focusout", event => {
+  if (pressedKeypad && !event.relatedTarget) return;
   if (!mathKeys.contains(event.relatedTarget) && event.relatedTarget !== save && event.relatedTarget !== cancel) {
     hideKeypad();
   }
@@ -832,9 +834,14 @@ for (const button of [save, cancel]) {
     if (keypadField) event.preventDefault();
   });
 }
-mathKeys.addEventListener("pointerdown", event => {
-  if (event.target.closest("button")) event.preventDefault();
-});
+// On iPhone a touch can start in the gap beside a key and still click that key, and the field
+// can lose focus before the click arrives. Pressing anywhere on the keypad must keep it open.
+for (const type of ["pointerdown", "mousedown"]) {
+  document.addEventListener(type, event => {
+    pressedKeypad = mathKeys.contains(event.target);
+    if (pressedKeypad) event.preventDefault();
+  }, true);
+}
 function openDeviceKeyboard(key) {
   if (deviceKeyboard.open) return;
   releaseMic();
