@@ -23,7 +23,7 @@ Trong `VHD-Voice-main/` (phần chạy thật):
 | `index.html` | Toàn bộ khung giao diện, một trang duy nhất |
 | `unified.mjs` | Bộ điều khiển chính (~1.120 dòng): trạng thái, form, danh sách, mic, bàn phím số, lưu trữ, nhập/xuất, thùng rác |
 | `commands.mjs` | Hàm thuần: đọc số tiếng Việt, chuẩn hóa phép tính, định dạng tiêu đề, kiểm tra tài sản |
-| `asset-catalog.mjs` | Tên lấy từ `Bang_gia.xlsx`: 813 mục nhà, 884 mục cây. Chỉ có tên, không có mã, đơn vị, đơn giá |
+| `asset-catalog.mjs` | Các cặp `[tên, đơn vị tính]` lấy từ `Bang_gia.xlsx`: 790 mục nhà, 948 mục cây, đã gộp tên trùng. Không có mã, đơn giá |
 | `field-import.mjs` | Kiểm tra hồ sơ và chuyển định dạng cũ `vhd.voice.export` sang định dạng hiện tại |
 | `unified-data.mjs` | Đọc file sao lưu; đọc dữ liệu bản cũ từ IndexedDB/localStorage `vhd-voice-v1` |
 | `report.mjs`, `report.css` | Bản kiểm kê A4, in bằng `window.print()` |

@@ -1,8 +1,8 @@
 const prefix = "vhd-voice-shell-";
-const cacheName = prefix + "v2.8.1";
+const cacheName = prefix + "v2.8.2";
 const scope = self.registration.scope;
 const files = [
-  "./", "./index.html", "./field.css?v=2.8", "./unified.mjs?v=2.8.1", "./asset-catalog.mjs?v=2.8",
+  "./", "./index.html", "./field.css?v=2.8", "./unified.mjs?v=2.8.2", "./asset-catalog.mjs?v=2.8.2",
   "./catalog-search.mjs?v=2.8.1",
   "./report.mjs", "./report.css",
   "./unified-data.mjs", "./field-import.mjs", "./commands.mjs?v=2.2", "./manifest.webmanifest",
