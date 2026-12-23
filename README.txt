@@ -12,6 +12,7 @@ TÍNH NĂNG
 - Xuất PDF: mở hồ sơ, chọn Xuất PDF -> Lưu PDF. Trên iPhone chọn Lưu vào Tệp hoặc ứng dụng muốn gửi; trên máy tính file nằm trong thư mục Tải xuống. Dùng được cả khi mở app từ Màn hình chính.
 - Bản PDF gồm tên hộ, bảng Nhà/Công trình (tên tài sản, thông số kỹ thuật) và bảng Cây (tên cây, đường kính cm, chiều cao m, số lượng cây). Chỉ các dòng đã Lưu được đưa vào bảng.
 - Tự đọc hồ sơ bản cũ từ IndexedDB/localStorage và hỗ trợ nhập JSON bản cũ.
+- Đếm lượt mở app bằng GoatCounter, xem tại https://duongvu198.goatcounter.com. Không gửi hồ sơ hộ và tài sản; lượt mở khi mất mạng không được đếm.
 - KHÔNG tự động tính toán đơn giá/phương án Excel; phần này dành cho module Windows về sau.
 
 CẤU TRÚC HIỆN TẠI

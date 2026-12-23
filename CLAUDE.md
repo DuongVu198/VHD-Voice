@@ -1,12 +1,12 @@
 # VHD Voice: bản đồ dự án
 
-Ghi lại ngày 23/12/2026, theo mã nguồn v2.7.2; phần giao diện cập nhật theo v2.15. Khi sửa app làm thay đổi điều gì dưới đây, hãy cập nhật file này.
+Ghi lại ngày 23/12/2026, theo mã nguồn v2.7.2; phần giao diện cập nhật theo v2.16. Khi sửa app làm thay đổi điều gì dưới đây, hãy cập nhật file này.
 
 ## App làm gì
 
 PWA tiếng Việt để cán bộ giải phóng mặt bằng (GPMB) kiểm kê tài sản của từng hộ ngay tại hiện trường, chủ yếu trên iPhone. Người dùng tạo hồ sơ hộ, nhập Nhà/Công trình và Cây bằng bàn phím số trong app, đọc chính tả hoặc mic web, rồi xuất PDF hoặc JSON.
 
-App không có máy chủ, tài khoản hay đồng bộ. Dữ liệu chỉ nằm trong trình duyệt của máy đó và trong các file JSON người dùng tự lưu. App chưa tính đơn giá; README ghi phần này dành cho một module Windows về sau.
+App không có máy chủ, tài khoản hay đồng bộ. Dữ liệu chỉ nằm trong trình duyệt của máy đó và trong các file JSON người dùng tự lưu. Từ v2.16, mỗi lần mở app có mạng sẽ báo một lượt tới GoatCounter (xem Luồng chính), không kèm dữ liệu hồ sơ. App chưa tính đơn giá; README ghi phần này dành cho một module Windows về sau.
 
 ## Kỹ thuật
 
@@ -77,10 +77,12 @@ Khóa localStorage:
 4. **Gợi ý tên**: tên đã dùng trong hồ sơ trước, bảng giá sau, bỏ dấu khi so khớp; chỉ chấp nhận sai một chữ khi không có kết quả khớp.
 5. **Giọng nói**: mặc định dùng đọc chính tả của bàn phím iPhone. Mic web (`SpeechRecognition`, `vi-VN`) là tùy chọn, mỗi lần nghe gắn với một ô và tự dừng sau 9 giây không có kết quả mới.
 6. **PDF**: chỉ gồm dòng đã Lưu, không gồm bản nháp. File được tạo sẵn khi mở bản kiểm kê, vì iPhone chỉ cho mở bảng chia sẻ ngay trong lần bấm. `window.print()` không chạy khi mở app từ Màn hình chính iPhone, nên nút In bị ẩn ở đó.
+7. **Đếm lượt mở** (từ v2.16): thẻ `<script async>` cuối `index.html` nạp `count.js` từ `gc.zgo.at` và gửi một lượt tới `duongvu198.goatcounter.com` mỗi lần trang được tải. `count.js` không nằm trong `files` của `sw.js`; mất mạng hoặc bị chặn thì app vẫn chạy, chỉ là không đếm. Không đếm khi chạy ở localhost.
 
 ## Quy tắc khi sửa
 
 - **Phát hành bản mới**: luôn đổi `cacheName` trong `sw.js`. Cache trả file cũ trước, nên quên bước này thì máy đã cài không nhận bản mới. Nếu đổi `?v=` của một file, phải sửa khớp ở `index.html`, lệnh `import` trong `unified.mjs` và danh sách `files` trong `sw.js`. File mới cũng phải thêm vào `files`.
+- **Không gửi dữ liệu hồ sơ tới GoatCounter**: giữ `path` và `title` cố định trong `window.goatcounter` ở cuối `index.html`. Bỏ `title` thì có thể lộ tên hộ, vì `report.mjs` đổi `document.title` thành "GPMB - <tên hộ>". Không đưa tên hộ vào URL và không gọi `goatcounter.count()` với dữ liệu nhập.
 - **Dữ liệu cũ phải mở được**: đổi cấu trúc thì viết bước chuyển đổi trong `field-import.mjs`, giữ nguyên trường lạ.
 - **Hiển thị dữ liệu bằng `textContent`**, như toàn bộ mã hiện tại, để nội dung nhập không thành HTML.
 - **Hiển thị số bằng dấu phẩy thập phân**, lưu bằng kiểu number.
