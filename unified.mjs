@@ -60,7 +60,9 @@ let micTimer = null;
 let useKeyboardDictation = true;
 let keypadField = null;
 let pressedKeypad = false;
+let touching = false;
 let revealTimer = null;
+let revealTop = null; // Where the running keypad scroll is heading.
 let deviceField = null;
 let specTaps = 0;
 let lastSpecTap = -Infinity;
@@ -790,15 +792,33 @@ function showKeypad(key) {
 function scrollToKeypad() {
   if (!keypadField) return;
   const fieldTop = window.scrollY + inputs[keypadField].closest("label").getBoundingClientRect().top - 8;
-  const top = Math.min(document.documentElement.scrollHeight - window.innerHeight, fieldTop);
-  if (Math.abs(top - window.scrollY) > 1) window.scrollTo({ top, behavior: scrollBehavior() });
+  const top = Math.round(Math.min(document.documentElement.scrollHeight - window.innerHeight, fieldTop));
+  if (top === revealTop || Math.abs(top - window.scrollY) <= 1) return;
+  revealTop = top;
+  window.scrollTo({ top, behavior: scrollBehavior() });
 }
 
-// The iPhone also scrolls by itself after a field gets focus, so check the position once more.
+function stopReveal() {
+  clearTimeout(revealTimer);
+  revealTop = null;
+}
+
+// The iPhone may still move the page itself, for example while its own keyboard closes. Check
+// the position once more, but only after the page stands still, so one scroll never cuts another.
+function settleKeypad(lastY) {
+  if (window.scrollY !== lastY) {
+    revealTimer = setTimeout(settleKeypad, 100, window.scrollY);
+    return;
+  }
+  revealTop = null;
+  scrollToKeypad();
+  revealTop = null;
+}
+
 function revealKeypad() {
   clearTimeout(revealTimer);
   scrollToKeypad();
-  revealTimer = setTimeout(scrollToKeypad, 450);
+  revealTimer = setTimeout(settleKeypad, 350);
 }
 renderKeyboardPreference();
 keyboardDictation.addEventListener("click", () => {
@@ -888,6 +908,8 @@ for (const [key, input] of Object.entries(inputs)) {
 }
 form.addEventListener("focusout", event => {
   if (pressedKeypad && !event.relatedTarget) return;
+  // Hiding the keypad between two number fields would shorten the page and make it jump.
+  if (numericFields.has(event.relatedTarget?.id)) return;
   if (!mathKeys.contains(event.relatedTarget) && event.relatedTarget !== save && event.relatedTarget !== cancel) {
     hideKeypad();
   }
@@ -901,11 +923,21 @@ for (const button of [save, cancel]) {
 // can lose focus before the click arrives. Pressing anywhere on the keypad must keep it open.
 for (const type of ["pointerdown", "mousedown"]) {
   document.addEventListener(type, event => {
-    clearTimeout(revealTimer);
+    stopReveal();
+    if (type === "pointerdown") touching = event.pointerType !== "mouse";
     pressedKeypad = mathKeys.contains(event.target);
     if (pressedKeypad) event.preventDefault();
   }, true);
 }
+// When a tap focuses a field, the iPhone scrolls to center it, on top of the scroll in
+// revealKeypad(). Focusing it here with preventScroll leaves only that one scroll.
+form.addEventListener("mousedown", event => {
+  const field = event.target.closest("label")?.control;
+  if (!touching || !numericFields.has(field?.id) || field === document.activeElement) return;
+  event.preventDefault();
+  field.focus({ preventScroll: true });
+  field.setSelectionRange(field.value.length, field.value.length);
+});
 function openDeviceKeyboard(key) {
   if (deviceKeyboard.open) return;
   releaseMic();
@@ -944,7 +976,7 @@ mathKeys.addEventListener("click", event => {
     end = field.value.length;
   }
   if (key === "backspace" && start === end) start = Math.max(0, start - 1);
-  field.focus();
+  field.focus({ preventScroll: true });
   field.setRangeText(key === "backspace" || key === "clear" ? "" : key, start, end, "end");
   field.dispatchEvent(new Event("input", { bubbles: true }));
 });
