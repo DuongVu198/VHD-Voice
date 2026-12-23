@@ -116,10 +116,26 @@ textarea { resize: vertical; }
   list-style: none;
 }
 #assets:focus-visible { outline: 3px solid #218669; outline-offset: -3px; }
-.asset { display: flex; justify-content: space-between; gap: .6rem; align-items: center; min-height: 4.5rem; padding: .4rem .75rem; scroll-snap-align: start; }
+/* The front slides left over the actions; swipe-actions.mjs sets --offset while dragging. */
+.asset { --offset: 0px; --shown: 0; position: relative; overflow: hidden; scroll-snap-align: start; -webkit-user-select: none; user-select: none; }
+.asset.is-open { --offset: -7.5rem; --shown: 1; }
+.asset-front {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  min-height: calc(4.5rem - 1px);
+  padding: .4rem .75rem;
+  background: #f2f7f3;
+  touch-action: pan-y pinch-zoom;
+  transform: translateX(var(--offset));
+}
+.asset-front, .asset-actions button { transition: transform .25s ease-out; }
+.asset.is-dragging :is(.asset-front, .asset-actions button) { transition: none; }
 .asset + .asset { border-top: 1px solid var(--line); }
-.asset.is-editing { background: #d9ebdf; box-shadow: inset 3px 0 var(--brand); }
-.asset.is-recent { animation: recent-asset 2.5s ease-out; }
+.asset.is-editing .asset-front { background: #d9ebdf; box-shadow: inset 3px 0 var(--brand); }
+.asset.is-recent .asset-front { animation: recent-asset 2.5s ease-out; }
 @keyframes recent-asset { from, 40% { background: #cfe8d7; } }
 .asset-content { flex: 1; min-width: 0; cursor: pointer; }
 .asset-name { margin: 0; font-size: .875rem; font-weight: 650; line-height: 1.45; overflow-wrap: anywhere; }
@@ -151,12 +167,38 @@ textarea { resize: vertical; }
 }
 .math-keys button[data-key="backspace"], .math-keys button[data-key="clear"] { font-size: 1.125rem; background: var(--soft); }
 .math-keys button:not(:disabled):active { background: #d1e8d8; }
-.asset-heading { min-height: 0; background: #e6f0e8; }
+.asset-heading .asset-front { min-height: 3.5rem; background: #e6f0e8; }
 .asset-heading .asset-name { color: var(--ink); font-weight: 750; }
 .asset-title-label { display: block; color: var(--brand); font-size: .75rem; font-weight: 700; }
-.asset-actions { display: flex; flex: none; gap: .3rem; }
-.asset-actions button { min-width: 44px; padding: .3rem .6rem; border-color: #b9d4c4; background: #fff; font-size: .85rem; }
-.asset-actions .danger-text { border-color: #e6c6bf; }
+.asset-actions {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  width: max(7.5rem, calc(-1 * var(--offset)));
+  padding-inline: .5rem .75rem;
+  touch-action: pan-y pinch-zoom;
+}
+.asset-actions button {
+  flex: 1;
+  height: 2.9rem;
+  padding: 0;
+  border: 0;
+  border-radius: 1.45rem;
+  color: #fff;
+  transform: scale(var(--shown));
+}
+.asset-edit { background: var(--brand); }
+.asset-delete { background: #c93a2e; }
+.asset-copy { flex: none; width: 44px; margin-inline-end: -.4rem; padding: 0; border: 0; border-radius: .6rem; background: none; color: var(--brand); }
+.asset-copy:active { background: #d9ebdf; }
+.icon { display: block; width: 1.35rem; height: 1.35rem; margin: auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.icon-copy-back { stroke: #505050; }
+.icon-copy-front { stroke: #0078d7; }
+@media (prefers-reduced-motion: reduce) {
+  .asset-front, .asset-actions button { transition: none; }
+}
 .household { margin-bottom: 1rem; }
 .household .form-actions { margin-top: .8rem; }
 .household .primary { flex: 0 1 auto; }

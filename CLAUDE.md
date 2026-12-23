@@ -1,6 +1,6 @@
 # VHD Voice: bản đồ dự án
 
-Ghi lại ngày 23/12/2026, theo mã nguồn v2.7.2; phần giao diện nhập cập nhật theo v2.9. Khi sửa app làm thay đổi điều gì dưới đây, hãy cập nhật file này.
+Ghi lại ngày 23/12/2026, theo mã nguồn v2.7.2; phần giao diện nhập cập nhật theo v2.10. Khi sửa app làm thay đổi điều gì dưới đây, hãy cập nhật file này.
 
 ## App làm gì
 
@@ -28,6 +28,7 @@ Trong `VHD-Voice-main/` (phần chạy thật):
 | `unified-data.mjs` | Đọc file sao lưu; đọc dữ liệu bản cũ từ IndexedDB/localStorage `vhd-voice-v1` |
 | `report.mjs`, `report.css` | Bản kiểm kê A4, in bằng `window.print()` |
 | `field.css` | Giao diện chính, một cột: ô "Tài sản đã lưu" (cao tối đa 18rem, tự cuộn) nằm ngay trên form nhập |
+| `swipe-actions.mjs` | Vuốt dòng trong "Tài sản đã lưu" sang trái để hiện nút Sửa, Xóa; dùng cho cả ngón tay và chuột. Vuốt hết cỡ không tự xóa |
 | `sw.js`, `manifest.webmanifest` | Cache offline và cài lên màn hình chính |
 
 Ngoài thư mục đó là hai bản mẫu, không được app nạp:
@@ -69,6 +70,7 @@ Khóa localStorage:
 2. **Nhập**: mỗi lần gõ, `persistHousehold()` ghi lại cả hồ sơ kèm bản nháp.
 3. **Lưu dòng**: `saveAsset()` → `validateAsset()` → thêm vào mảng → ghi localStorage. Nếu có tiêu đề, dòng tiêu đề được thêm ngay trước tài sản.
    Danh sách giữ thứ tự nhập (tiêu đề và PDF phụ thuộc thứ tự này); `revealAsset()` cuộn tới dòng vừa lưu. `notify()` hiện thông báo ở `#entry-status` khi thao tác trong khu nhập, ở `#status` khi thao tác với hồ sơ.
+   Mỗi dòng có nút sao chép chuỗi `assetDescription()` vào clipboard; dòng tiêu đề không có nút này.
 4. **Gợi ý tên**: tên đã dùng trong hồ sơ trước, bảng giá sau, bỏ dấu khi so khớp; chỉ chấp nhận sai một chữ khi không có kết quả khớp.
 5. **Giọng nói**: mặc định dùng đọc chính tả của bàn phím iPhone. Mic web (`SpeechRecognition`, `vi-VN`) là tùy chọn, mỗi lần nghe gắn với một ô và tự dừng sau 9 giây không có kết quả mới.
 6. **PDF**: chỉ gồm dòng đã Lưu, không gồm bản nháp.

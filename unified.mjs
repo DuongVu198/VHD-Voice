@@ -3,6 +3,7 @@ import { assetCatalog } from "./asset-catalog.mjs?v=2.8.2";
 import { createCatalogSearch } from "./catalog-search.mjs?v=2.8.1";
 import { readBackup, readLegacyProfiles } from "./unified-data.mjs";
 import { openHouseholdReport } from "./report.mjs";
+import { createSwipeList } from "./swipe-actions.mjs?v=2.10";
 
 const find = id => document.getElementById(id);
 const form = find("asset-form");
@@ -12,6 +13,7 @@ const specPreview = find("spec-preview");
 const cancel = find("cancel");
 const save = find("save");
 const list = find("assets");
+const swipeList = createSwipeList(list, { row: ".asset", front: ".asset-front", actions: ".asset-actions" });
 const workspace = find("workspace");
 const scrollHint = find("scroll-hint");
 const statuses = [find("status"), find("entry-status")];
@@ -298,7 +300,42 @@ function revealAsset(id) {
   find("saved-panel").scrollIntoView({ block: "nearest", behavior: scrollBehavior() });
 }
 
+function icon(name) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "icon");
+  svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  use.setAttribute("href", "#icon-" + name);
+  svg.append(use);
+  return svg;
+}
+
+function assetButton(name, label, onClick) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "asset-" + name;
+  button.title = label;
+  button.setAttribute("aria-label", label);
+  button.append(icon(name));
+  button.addEventListener("click", onClick);
+  return button;
+}
+
+async function copySpec(asset, button) {
+  const spec = assetDescription(asset);
+  try {
+    await navigator.clipboard.writeText(spec);
+  } catch {
+    notify("Không sao chép được thông số trên trình duyệt này.", "error");
+    return;
+  }
+  notify("Đã sao chép: " + spec);
+  button.replaceChildren(icon("check"));
+  setTimeout(() => button.replaceChildren(icon("copy")), 1500);
+}
+
 function renderAssets() {
+  swipeList.close();
   const scrollTop = list.scrollTop;
   const isTree = mode === "tree";
   find("saved-title").textContent = isTree ? "Cây đã lưu" : "Tài sản đã lưu";
@@ -341,18 +378,21 @@ function renderAssets() {
       detail.textContent = assetDescription(asset);
       text.append(detail);
     }
-    const edit = document.createElement("button");
-    edit.type = "button";
-    edit.className = "text-button";
-    edit.textContent = "Sửa";
-    edit.setAttribute("aria-label", "Sửa " + asset.name);
-    edit.addEventListener("click", () => editAsset(asset));
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.className = "text-button danger-text";
-    remove.textContent = "Xóa";
-    remove.setAttribute("aria-label", "Xóa " + asset.name);
-    remove.addEventListener("click", () => deleteAsset(asset));
+    const front = document.createElement("div");
+    front.className = "asset-front";
+    front.append(text);
+    if (!isTitle && assetDescription(asset)) {
+      const copy = assetButton("copy", "Sao chép thông số " + asset.name, () => copySpec(asset, copy));
+      front.append(copy);
+    }
+    const edit = assetButton("edit", "Sửa " + asset.name, () => {
+      swipeList.close();
+      editAsset(asset);
+    });
+    const remove = assetButton("delete", "Xóa " + asset.name, () => {
+      deleteAsset(asset);
+      swipeList.close();
+    });
     const actions = document.createElement("div");
     actions.className = "asset-actions";
     if (!isTitle) {
@@ -365,7 +405,7 @@ function renderAssets() {
       }
     }
     actions.append(edit, remove);
-    row.append(text, actions);
+    row.append(front, actions);
     list.append(row);
   }
   list.scrollTop = scrollTop;
