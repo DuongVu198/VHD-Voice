@@ -1,6 +1,6 @@
 # VHD Voice: bản đồ dự án
 
-Ghi lại ngày 23/12/2026, theo mã nguồn v2.7.2; phần giao diện nhập cập nhật theo v2.11. Khi sửa app làm thay đổi điều gì dưới đây, hãy cập nhật file này.
+Ghi lại ngày 23/12/2026, theo mã nguồn v2.7.2; phần giao diện nhập cập nhật theo v2.12. Khi sửa app làm thay đổi điều gì dưới đây, hãy cập nhật file này.
 
 ## App làm gì
 
@@ -85,7 +85,7 @@ Khóa localStorage:
 - **`updatedAt` chỉ đổi khi nội dung đổi** (gõ vào ô, lưu, xóa dòng), không đổi khi mở hồ sơ hay chuyển tab.
 - **Thông số dạng chữ từ bản cũ** được lưu lại nếu giữ nguyên (`editedSpec()`); đã sửa thì phải là số hoặc phép tính.
 - **Dữ liệu v2 chỉ được mời nhập khi chưa dòng nào của nó nằm trong hồ sơ nào** (so theo `id`, kể cả thùng rác). Khóa v2 gốc không bị xóa.
-- Bàn phím số dựa vào `inputmode="none"` và `preventDefault` ở `pointerdown`, `mousedown` trên cả `#math-keys` (kể cả khe giữa các phím) để giữ focus. Nếu iPhone vẫn làm ô mất focus trước khi `click` tới, `pressedKeypad` giữ bàn phím mở và không chuẩn hóa ô đang gõ dở. Thử trên iPhone thật khi đụng phần này.
+- Bàn phím số dựa vào `inputmode="none"` và `preventDefault` ở `pointerdown`, `mousedown` trên cả `#math-keys` (kể cả khe giữa các phím) để giữ focus. Nếu iPhone vẫn làm ô mất focus trước khi `click` tới, `pressedKeypad` giữ bàn phím mở và không chuẩn hóa ô đang gõ dở. Chạm ô số thì `revealKeypad()` cuộn trang xuống cuối, nhưng dừng lại nếu ô đang nhập sắp bị khuất; sau 450 ms cuộn lại một lần vì iPhone cũng tự cuộn khi ô được chọn. Thử trên iPhone thật khi đụng phần này.
 
 ## Vấn đề đã biết
 

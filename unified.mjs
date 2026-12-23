@@ -57,6 +57,7 @@ let micTimer = null;
 let useKeyboardDictation = true;
 let keypadField = null;
 let pressedKeypad = false;
+let revealTimer = null;
 let deviceField = null;
 let specTaps = 0;
 let lastSpecTap = -Infinity;
@@ -743,6 +744,22 @@ function showKeypad(key) {
       || (key === "quantity" && character === ",");
   }
 }
+
+// Scroll to the end of the page so every key shows. On a short screen, stop while the field
+// being typed in is still visible.
+function scrollToKeypad() {
+  if (!keypadField) return;
+  const fieldTop = window.scrollY + inputs[keypadField].closest("label").getBoundingClientRect().top - 8;
+  const top = Math.min(document.documentElement.scrollHeight - window.innerHeight, fieldTop);
+  if (Math.abs(top - window.scrollY) > 1) window.scrollTo({ top, behavior: scrollBehavior() });
+}
+
+// The iPhone also scrolls by itself after a field gets focus, so check the position once more.
+function revealKeypad() {
+  clearTimeout(revealTimer);
+  scrollToKeypad();
+  revealTimer = setTimeout(scrollToKeypad, 450);
+}
 renderKeyboardPreference();
 keyboardDictation.addEventListener("click", () => {
   normalizeKeyboardValue("spec");
@@ -800,7 +817,11 @@ form.addEventListener("input", event => {
   renderForm();
 });
 for (const [key, input] of Object.entries(inputs)) {
-  input.addEventListener("focus", () => showKeypad(key));
+  input.addEventListener("focus", () => {
+    showKeypad(key);
+    // While the field is being pressed, wait for the click: moving the page now could lose it.
+    if (!pressedKeypad && !input.matches(":active")) revealKeypad();
+  });
   input.addEventListener("click", () => {
     if (key === "spec") {
       const now = performance.now();
@@ -814,6 +835,7 @@ for (const [key, input] of Object.entries(inputs)) {
     }
     showKeypad(key);
     if (!useKeyboardDictation) listenToField(key);
+    revealKeypad();
   });
   input.addEventListener("blur", event => {
     if (key === "spec") specTaps = 0;
@@ -838,6 +860,7 @@ for (const button of [save, cancel]) {
 // can lose focus before the click arrives. Pressing anywhere on the keypad must keep it open.
 for (const type of ["pointerdown", "mousedown"]) {
   document.addEventListener(type, event => {
+    clearTimeout(revealTimer);
     pressedKeypad = mathKeys.contains(event.target);
     if (pressedKeypad) event.preventDefault();
   }, true);
